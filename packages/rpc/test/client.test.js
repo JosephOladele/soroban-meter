@@ -123,6 +123,30 @@ test('simulateTransaction draws one jitter value per retry from the injected ran
   const result = await simulateTransaction({ rpcUrl, transaction: 'AAAA', retries: 2, retryDelayMs: 1, random });
   assert.equal(result.latestLedger, 3);
   assert.equal(draws, 2);
+  });   
+test('rejects invalid timeoutMs, retries and retryDelayMs before sending', async () => {
+  requests.length = 0;
+  const bad = [
+    { retries: Number.NaN },
+    { retries: -1 },
+    { retries: 1.5 },
+    { timeoutMs: -1 },
+    { timeoutMs: 0 },
+    { timeoutMs: Number.POSITIVE_INFINITY },
+    { retryDelayMs: 1.5 },
+    { retryDelayMs: -1 },
+    { retryDelayMs: '1' },
+  ];
+  for (const options of bad) {
+    await assert.rejects(simulateTransaction({ rpcUrl, transaction: 'AAAA', ...options }), TypeError);
+  }
+  assert.equal(requests.length, 0);
+});
+
+test('accepts zero retries and zero retryDelayMs', async () => {
+  handler = (_req, res) => reply(res, 200, { result: { latestLedger: 2 } });
+  const result = await simulateTransaction({ rpcUrl, transaction: 'AAAA', retries: 0, retryDelayMs: 0 });
+  assert.equal(result.latestLedger, 2);
 });
 
 test('resolveRpcUrl prefers an explicit URL and requires one for mainnet', () => {
