@@ -52,3 +52,13 @@ Valid metrics: `cpuInsns`, `memBytes`, `readBytes`, `writeBytes`, `readOnlyEntri
 ## Report format
 
 `meter run` writes JSON with `version: 1`, `network`, `rpcUrl`, `generatedAt` and a `scenarios` array. Each scenario has `name`, `ok`, `error`, `cpuInsns`, `memBytes`, `readBytes`, `writeBytes`, `readOnlyEntries`, `readWriteEntries`, `minResourceFee` and `latestLedger`. Values that were not available are `null`.
+
+## Keeping a baseline
+
+`meter diff` compares two reports, so CI needs a baseline report to compare against.
+
+1. On `main`, run `meter run meter.scenarios.json --out meter.baseline.json` and commit `meter.baseline.json`.
+2. In a pull request, run `meter run meter.scenarios.json --out meter-report.json`, then `meter diff meter.baseline.json meter-report.json --max-increase 5%`.
+3. If a change is meant to cost more, regenerate the baseline in the same pull request so the reviewer can see both the code change and the new numbers.
+
+Known limitation: a report stores `rpcUrl` exactly as you passed it. Do not commit a baseline that was made with an RPC URL containing an API key.
