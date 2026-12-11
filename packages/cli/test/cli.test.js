@@ -161,6 +161,6 @@ test('run fails with exit code 2 before any RPC call when the --out directory do
     fetchImpl: recording,
   });
   assert.equal(code, 2);
-  assert.match(err, /missing\/dir/);
+  assert.match(err, /missing[\\/]dir/);
   assert.equal(calls, 0);
 });
