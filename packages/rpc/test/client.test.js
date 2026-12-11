@@ -2,6 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { RpcError, resolveRpcUrl, simulateTransaction } from '../src/index.js';
+import { backoffDelay } from '../src/client.js';
 
 let server;
 let rpcUrl;
@@ -89,6 +90,39 @@ test('validates the URL and transaction before sending', async () => {
   await assert.rejects(simulateTransaction({ rpcUrl: 'not a url', transaction: 'AAAA' }), TypeError);
   await assert.rejects(simulateTransaction({ rpcUrl: 'ftp://x.test', transaction: 'AAAA' }), TypeError);
   await assert.rejects(simulateTransaction({ rpcUrl, transaction: '' }), TypeError);
+});
+
+test('backoffDelay scales the exponential delay by 50% to 150%', () => {
+  assert.equal(backoffDelay(500, 0, () => 0), 250);
+  assert.equal(backoffDelay(500, 0, () => 0.5), 500);
+  assert.equal(backoffDelay(500, 2, () => 0.5), 2000);
+  assert.equal(backoffDelay(500, 2, () => 0.25), 1500);
+  const top = backoffDelay(500, 1, () => 0.999999);
+  assert.ok(top < 1500 && top > 1499);
+});
+
+test('backoffDelay stays within 50% to 150% of the base value with Math.random', () => {
+  for (let i = 0; i < 1000; i += 1) {
+    const delay = backoffDelay(100, 3);
+    assert.ok(delay >= 400 && delay < 1200, `delay ${delay} out of range`);
+  }
+});
+
+test('simulateTransaction draws one jitter value per retry from the injected random', async () => {
+  let calls = 0;
+  handler = (_req, res) => {
+    calls += 1;
+    if (calls < 3) return reply(res, 503, {});
+    return reply(res, 200, { result: { latestLedger: 3 } });
+  };
+  let draws = 0;
+  const random = () => {
+    draws += 1;
+    return 0;
+  };
+  const result = await simulateTransaction({ rpcUrl, transaction: 'AAAA', retries: 2, retryDelayMs: 1, random });
+  assert.equal(result.latestLedger, 3);
+  assert.equal(draws, 2);
 });
 
 test('resolveRpcUrl prefers an explicit URL and requires one for mainnet', () => {

@@ -14,6 +14,19 @@ export class RpcError extends Error {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Delay before retry number `attempt + 1`: `baseMs * 2 ** attempt`, scaled by a
+ * random factor in [0.5, 1.5) so parallel clients do not retry in lockstep.
+ *
+ * @param {number} baseMs
+ * @param {number} attempt zero-based index of the attempt that just failed
+ * @param {() => number} [random] returns a number in [0, 1), like `Math.random`
+ * @returns {number}
+ */
+export function backoffDelay(baseMs, attempt, random = Math.random) {
+  return baseMs * 2 ** attempt * (0.5 + random());
+}
+
 function parseRpcUrl(rpcUrl) {
   let url;
   try {
@@ -68,7 +81,7 @@ async function attemptOnce({ url, body, timeoutMs, fetchImpl }) {
 
 /**
  * Call the Soroban RPC simulateTransaction method and return the JSON-RPC `result`.
- * Network errors, timeouts, HTTP 429 and HTTP 5xx are retried with exponential backoff.
+ * Network errors, timeouts, HTTP 429 and HTTP 5xx are retried with exponential backoff and jitter.
  *
  * @param {object} options
  * @param {string} options.rpcUrl
@@ -78,6 +91,7 @@ async function attemptOnce({ url, body, timeoutMs, fetchImpl }) {
  * @param {number} [options.retries] extra attempts after the first
  * @param {number} [options.retryDelayMs] base delay, doubled after each failed attempt
  * @param {typeof fetch} [options.fetchImpl]
+ * @param {() => number} [options.random] jitter source returning [0, 1), defaults to `Math.random`
  */
 export async function simulateTransaction({
   rpcUrl,
@@ -87,6 +101,7 @@ export async function simulateTransaction({
   retries = 2,
   retryDelayMs = 500,
   fetchImpl = globalThis.fetch,
+  random = Math.random,
 }) {
   const url = parseRpcUrl(rpcUrl);
   if (typeof transaction !== 'string' || transaction === '') {
@@ -101,7 +116,7 @@ export async function simulateTransaction({
       return await attemptOnce({ url, body, timeoutMs, fetchImpl });
     } catch (error) {
       if (!error.retryable || attempt >= retries) throw error;
-      await sleep(retryDelayMs * 2 ** attempt);
+      await sleep(backoffDelay(retryDelayMs, attempt, random));
     }
   }
 }
