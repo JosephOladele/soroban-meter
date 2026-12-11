@@ -23,3 +23,11 @@ How the tail of `transactionData` is read: see [module-core](module-core.md#how-
 ## Tests fail on my machine
 
 Run `node --version`; you need 22 or newer. Tests start a local HTTP server on a random port and need no internet.
+
+## Cannot find package '@soroban-meter/core'
+
+Running `node packages/cli/bin/meter.js` fails with `ERR_MODULE_NOT_FOUND` for a `@soroban-meter/*` package. The workspace packages are not linked. Run `npm install` in the repository root (it downloads nothing else, because there are no runtime dependencies) and try again.
+
+## Usage errors and exit code 2
+
+Exit code 2 always means the command line or an input file was wrong, not that a contract regressed. The message after `meter:` names the problem: a missing file, an unknown option, a missing argument, or an invalid scenarios or report file. Run `meter --help` for the full syntax.
