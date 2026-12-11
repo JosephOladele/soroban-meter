@@ -1,0 +1,10 @@
+# Each module has an owner who is asked to review changes to it.
+# Add more owners here as contributors earn trust.
+*                    @frankrichard99
+/packages/core/      @frankrichard99
+/packages/rpc/       @frankrichard99
+/packages/report/    @frankrichard99
+/packages/cli/       @frankrichard99
+/packages/action/    @frankrichard99
+/docs/               @frankrichard99
+/.github/            @frankrichard99
