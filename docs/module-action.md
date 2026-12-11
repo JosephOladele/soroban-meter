@@ -26,3 +26,9 @@ The measured report is written to `meter-report.json` in the workspace.
 ## Tests
 
 `node --test packages/action/test` checks the shape of `action.yml`.
+
+## Requirements
+
+- The action runs `npm install` in its own checkout to link the workspace packages. This downloads nothing else because the project has no runtime dependencies, but the runner needs access to the npm registry configuration it normally has.
+- `permissions: contents: read` is enough. The action does not write to the repository or call the GitHub API.
+- `rpc-url` is required for mainnet. Do not put an API key in a public workflow file; store the URL in a repository secret and pass it as `rpc-url: ${{ secrets.SOROBAN_RPC_URL }}`.
