@@ -14,6 +14,13 @@ export class RpcError extends Error {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function requireInteger(name, value, min) {
+  if (!Number.isInteger(value) || value < min) {
+    const kind = min > 0 ? 'a positive integer' : 'a non-negative integer';
+    throw new TypeError(`${name} must be ${kind}, got ${String(value)}`);
+  }
+}
+
 function parseRpcUrl(rpcUrl) {
   let url;
   try {
@@ -74,9 +81,9 @@ async function attemptOnce({ url, body, timeoutMs, fetchImpl }) {
  * @param {string} options.rpcUrl
  * @param {string} options.transaction base64 TransactionEnvelope with one invokeHostFunction operation
  * @param {number} [options.instructionLeeway] sent as resourceConfig.instructionLeeway when set
- * @param {number} [options.timeoutMs]
- * @param {number} [options.retries] extra attempts after the first
- * @param {number} [options.retryDelayMs] base delay, doubled after each failed attempt
+ * @param {number} [options.timeoutMs] positive integer
+ * @param {number} [options.retries] extra attempts after the first, non-negative integer
+ * @param {number} [options.retryDelayMs] base delay, doubled after each failed attempt, non-negative integer
  * @param {typeof fetch} [options.fetchImpl]
  */
 export async function simulateTransaction({
@@ -92,6 +99,9 @@ export async function simulateTransaction({
   if (typeof transaction !== 'string' || transaction === '') {
     throw new TypeError('transaction must be a non-empty base64 string');
   }
+  requireInteger('timeoutMs', timeoutMs, 1);
+  requireInteger('retries', retries, 0);
+  requireInteger('retryDelayMs', retryDelayMs, 0);
   const params = { transaction };
   if (instructionLeeway !== undefined) params.resourceConfig = { instructionLeeway };
   const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'simulateTransaction', params });

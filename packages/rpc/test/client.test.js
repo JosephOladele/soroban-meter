@@ -91,6 +91,31 @@ test('validates the URL and transaction before sending', async () => {
   await assert.rejects(simulateTransaction({ rpcUrl, transaction: '' }), TypeError);
 });
 
+test('rejects invalid timeoutMs, retries and retryDelayMs before sending', async () => {
+  requests.length = 0;
+  const bad = [
+    { retries: Number.NaN },
+    { retries: -1 },
+    { retries: 1.5 },
+    { timeoutMs: -1 },
+    { timeoutMs: 0 },
+    { timeoutMs: Number.POSITIVE_INFINITY },
+    { retryDelayMs: 1.5 },
+    { retryDelayMs: -1 },
+    { retryDelayMs: '1' },
+  ];
+  for (const options of bad) {
+    await assert.rejects(simulateTransaction({ rpcUrl, transaction: 'AAAA', ...options }), TypeError);
+  }
+  assert.equal(requests.length, 0);
+});
+
+test('accepts zero retries and zero retryDelayMs', async () => {
+  handler = (_req, res) => reply(res, 200, { result: { latestLedger: 2 } });
+  const result = await simulateTransaction({ rpcUrl, transaction: 'AAAA', retries: 0, retryDelayMs: 0 });
+  assert.equal(result.latestLedger, 2);
+});
+
 test('resolveRpcUrl prefers an explicit URL and requires one for mainnet', () => {
   assert.equal(resolveRpcUrl({ network: 'testnet' }), 'https://soroban-testnet.stellar.org');
   assert.equal(resolveRpcUrl({ network: 'mainnet', rpcUrl: 'https://rpc.example' }), 'https://rpc.example');
