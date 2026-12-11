@@ -1,0 +1,21 @@
+name: Smoke
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  fresh-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The CLI cannot run before workspaces are linked
+        run: "! node packages/cli/bin/meter.js --version"
+      - name: Link workspaces
+        run: npm install --no-audit --no-fund
+      - name: The CLI runs after linking
+        run: node packages/cli/bin/meter.js show fixtures/sample-report.json
